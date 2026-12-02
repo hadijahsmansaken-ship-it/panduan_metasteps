@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipbook Panduan Guru MetaSTEPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenang, rapi, seperti membuka buku panduan di meja guru
+   IDEA: buku cetak yang terbuka di atas meja, halaman dibalik dari punggung buku
+   PICTURE: buku itu sendiri, dua halaman berdampingan, memenuhi layar
+   COLOUR and TYPE: biru tua sampul panduan #12293D, aksen jingga #F28C00; Lexend
+   LAYOUT: bilah judul tipis, buku di tengah, bilah kendali dan deret miniatur di bawah */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4de,#0d1c2a);--desk:light-dark(#d9d4cb,#12293d);--ink:light-dark(#12293d,#eef2f6);--muted:light-dark(#5b6670,#9fb0c0);--bar:light-dark(#ffffffcc,#0a1724cc);--line:light-dark(#c9c3b8,#24405a);--acc:#f28c00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,var(--desk),var(--bg));color:var(--ink);font:15px/1.4 Lexend,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px);border-bottom:1px solid var(--line);background:var(--bar);backdrop-filter:blur(6px)}
+header h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{font-weight:400;color:var(--muted);margin-left:8px}
+a.btn,button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:40px;min-width:40px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
+a.btn.acc{background:var(--acc);border-color:var(--acc);color:#1a1205;font-weight:600}
+button:hover,a.btn:hover{border-color:var(--acc)}
+button:focus-visible,a.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+main{flex:1;display:grid;place-items:center;position:relative;padding:14px}
+.book{position:relative;perspective:2600px}
+.side{position:absolute;top:0;height:100%;overflow:hidden;background:#fff}
+.side img,.leaf img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.L{left:0;box-shadow:inset -18px 0 24px -18px #0006}
+.R{right:0;box-shadow:inset 18px 0 24px -18px #0005}
+.book.spread{filter:drop-shadow(0 18px 30px #0007)}
+.book.single .side{left:0;right:auto;box-shadow:none;filter:drop-shadow(0 14px 26px #0006)}
+.empty{background:transparent!important;box-shadow:none!important}
+.leaf{position:absolute;top:0;height:100%;transform-style:preserve-3d;z-index:5;transition:transform .7s cubic-bezier(.45,.05,.3,1)}
+.leaf .face{position:absolute;inset:0;backface-visibility:hidden;background:#fff;overflow:hidden}
+.leaf .back{transform:rotateY(180deg)}
+.leaf .face::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 60%,#0003);pointer-events:none}
+.leaf .back::after{background:linear-gradient(270deg,#0000 60%,#0003)}
+.hit{position:absolute;top:0;bottom:0;width:22%;z-index:6;cursor:pointer;background:none;border:0;border-radius:0}
+.hit.prev{left:0}.hit.next{right:0}
+.hit:hover{background:linear-gradient(90deg,#f28c0018,#0000)}.hit.next:hover{background:linear-gradient(270deg,#f28c0018,#0000)}
+.lk{position:absolute;z-index:7;display:block;border-radius:3px;background:#f28c0014;cursor:pointer;border:0;padding:0;min-height:0;min-width:0}
+.lk:hover,.lk:focus-visible{background:#f28c0040;outline:2px solid #f28c00;outline-offset:1px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px max(3vw,14px);border-top:1px solid var(--line);background:var(--bar);backdrop-filter:blur(6px)}
+.pg{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.pg input{width:58px;min-height:40px;font:inherit;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+.thumbs{display:none;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px max(3vw,14px);border-top:1px solid var(--line);background:var(--bar)}
+.thumbs.on{display:flex}
+.thumbs button{flex:none;scroll-snap-align:center;padding:0;width:64px;height:90px;border-radius:4px;overflow:hidden;position:relative;background:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs span{position:absolute;bottom:0;left:0;right:0;font-size:11px;background:#12293dd0;color:#fff;text-align:center}
+.thumbs button.cur{outline:3px solid var(--acc);outline-offset:1px}
+@media(max-width:600px){header h1 small{display:none}.hide-s{display:none}footer{gap:6px}}
+@media(prefers-reduced-motion:reduce){.leaf{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Panduan Guru MetaSTEPS <small>Museum Digital Sastra · Revisi ketiga</small></h1>
+  <a class="btn acc" href="https://metasteps.com/viewer/717a6314-8ce9-4906-aad3-343cd9e010b4" target="_blank" rel="noopener">Buka Museum</a>
+</header>
+<main id="stage" aria-label="Halaman buku">
+  <div class="book" id="book"><div class="loading">Memuat halaman…</div></div>
+</main>
+<div class="thumbs" id="thumbs" aria-label="Daftar halaman"></div>
+<footer>
+  <button id="first" class="hide-s" aria-label="Halaman pertama">⏮</button>
+  <button id="prev" aria-label="Halaman sebelumnya">◀ Sebelumnya</button>
+  <div class="pg"><label for="num">Hal.</label><input id="num" type="number" min="1" inputmode="numeric"><span id="tot"></span></div>
+  <button id="next" aria-label="Halaman berikutnya">Berikutnya ▶</button>
+  <button id="last" class="hide-s" aria-label="Halaman terakhir">⏭</button>
+  <button id="tg">Daftar halaman</button>
+  <button id="fs" class="hide-s">Layar penuh</button>
+</footer>
+<script>
+{
+const N=57, src=i=>`pages/p-${String(i).padStart(2,'0')}.jpg`, RATIO=1287/910;
+const book=document.getElementById('book'), stage=document.getElementById('stage');
+const $=id=>document.getElementById(id);
+let cur=1, spread=false, busy=false, pw=0, ph=0;
+const cache={};
+function img(i){if(i<1||i>N)return null;if(!cache[i]){const m=new Image();m.decoding='async';m.src=src(i);m.alt='Halaman '+i;cache[i]=m}return cache[i]}
+function preload(){for(let d=-3;d<=4;d++)img(cur+d)}
+// in spread mode the left page is even: spread = [even, even+1]; page 1 alone on right
+function pair(p){if(!spread)return[p];const l=p%2===0?p:p-1;return[l,l+1]}
+function layout(){
+  spread=stage.clientWidth>stage.clientHeight*1.05&&stage.clientWidth>760;
+  const W=stage.clientWidth-28,H=stage.clientHeight-28;
+  ph=Math.min(H,(spread?W/2:W)*RATIO);pw=ph/RATIO;
+  book.style.width=(spread?pw*2:pw)+'px';book.style.height=ph+'px';
+  book.className='book '+(spread?'spread':'single');
+  render();
+}
+function face(i,cls){
+  const d=document.createElement('div');d.className=cls;
+  const m=img(i);if(m){d.appendChild(m.cloneNode())}else d.classList.add('empty');
+  return d;
+}
+let LINKS={};
+fetch('links.json').then(r=>r.json()).then(j=>{LINKS=j;if(!busy)render()}).catch(()=>{});
+function sideEl(i,pos){
+  const d=face(i,'side '+pos);d.style.width=pw+'px';
+  (LINKS[i]||[]).forEach(l=>{
+    const [x,y,w,h]=l.b;let a;
+    if(l.u){a=document.createElement('a');a.href=l.u;a.target='_blank';a.rel='noopener';a.title='Buka tautan: '+l.u}
+    else{a=document.createElement('button');a.title='Ke halaman '+l.p;a.onclick=e=>{e.stopPropagation();jump(l.p)}}
+    a.className='lk';a.style.cssText=`left:${x}%;top:${y-0.3}%;width:${w}%;height:${h+0.6}%`;
+    a.setAttribute('aria-label',a.title);d.appendChild(a);
+  });
+  return d;
+}
+function render(){
+  book.innerHTML='';
+  if(spread){const[l,r]=pair(cur);book.append(sideEl(l,'L'),sideEl(r,'R'))}
+  else book.append(sideEl(cur,'R'));
+  const a=document.createElement('button');a.className='hit prev';a.setAttribute('aria-label','Halaman sebelumnya');a.onclick=()=>go(-1);
+  const b=document.createElement('button');b.className='hit next';b.setAttribute('aria-label','Halaman berikutnya');b.onclick=()=>go(1);
+  book.append(a,b);ui();preload();
+}
+function ui(){
+  const[l,r]=pair(cur);const lo=spread?Math.max(l,1):cur,hi=spread?Math.min(r,N):cur;
+  $('num').value=lo;$('tot').textContent=(hi>lo?'–'+hi:'')+' dari '+N;
+  $('prev').disabled=$('first').disabled=lo<=1;$('next').disabled=$('last').disabled=hi>=N;
+  document.querySelectorAll('.thumbs button').forEach(t=>{const n=+t.dataset.p;t.classList.toggle('cur',n>=lo&&n<=hi)});
+  try{history.replaceState(null,'','#hal-'+lo)}catch(e){}
+}
+function target(dir){
+  if(!spread)return cur+dir;
+  const[l]=pair(cur);return dir>0?l+2:l-2;
+}
+function go(dir){
+  if(busy)return;let t=target(dir);
+  if(spread){if(t<0||t>N)return}else if(t<1||t>N)return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){cur=Math.max(1,Math.min(N,t));render();return}
+  busy=true;
+  const leaf=document.createElement('div');leaf.className='leaf';leaf.style.width=pw+'px';
+  if(spread){
+    const[l,r]=pair(cur);const[nl,nr]=pair(t);
+    if(dir>0){
+      leaf.style.left=pw+'px';leaf.style.transformOrigin='left center';
+      leaf.append(face(r,'face front'),face(nl,'face back'));
+      book.querySelector('.R').replaceWith(sideEl(nr,'R'));
+      book.append(leaf);requestAnimationFrame(()=>requestAnimationFrame(()=>leaf.style.transform='rotateY(-180deg)'));
+    }else{
+      leaf.style.left='0px';leaf.style.transformOrigin='right center';
+      leaf.append(face(l,'face front'),face(nr,'face back'));
+      book.querySelector('.L').replaceWith(sideEl(nl,'L'));
+      book.append(leaf);requestAnimationFrame(()=>requestAnimationFrame(()=>leaf.style.transform='rotateY(180deg)'));
+    }
+  }else{
+    leaf.style.left='0px';
+    if(dir>0){leaf.style.transformOrigin='left center';leaf.append(face(cur,'face front'),face(0,'face back'));book.querySelector('.R').replaceWith(sideEl(t,'R'));book.append(leaf);requestAnimationFrame(()=>requestAnimationFrame(()=>{leaf.style.transform='rotateY(-100deg)';leaf.style.opacity='0'}))}
+    else{leaf.style.transformOrigin='left center';leaf.style.transform='rotateY(-100deg)';leaf.style.opacity='0';leaf.append(face(t,'face front'));book.append(leaf);requestAnimationFrame(()=>requestAnimationFrame(()=>{leaf.style.transform='rotateY(0deg)';leaf.style.opacity='1'}))}
+    leaf.style.transition='transform .6s cubic-bezier(.45,.05,.3,1), opacity .6s';
+  }
+  const done=()=>{cur=Math.max(1,Math.min(N,t));busy=false;render()};
+  leaf.addEventListener('transitionend',e=>{if(e.propertyName==='transform')done()},{once:false});
+  setTimeout(()=>{if(busy)done()},900);
+}
+function jump(p){p=Math.max(1,Math.min(N,p|0));if(!p)return;cur=p;render()}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('first').onclick=()=>jump(1);$('last').onclick=()=>jump(N);
+$('num').onchange=e=>jump(+e.target.value);
+$('tg').onclick=()=>{const t=$('thumbs');t.classList.toggle('on');$('tg').setAttribute('aria-pressed',t.classList.contains('on'));setTimeout(layout,0);const c=t.querySelector('.cur');c&&c.scrollIntoView({inline:'center',block:'nearest'})};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+$('thumbs').innerHTML=Array.from({length:N},(_,k)=>`<button data-p="${k+1}" aria-label="Halaman ${k+1}"><img loading="lazy" src="${src(k+1)}" alt=""><span>${k+1}</span></button>`).join('');
+$('thumbs').onclick=e=>{const b=e.target.closest('button');b&&jump(+b.dataset.p)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'||e.key==='PageDown')go(1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);else if(e.key==='Home')jump(1);else if(e.key==='End')jump(N)});
+let sx=null;stage.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+stage.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>45)go(dx<0?1:-1);sx=null});
+const ro=new ResizeObserver(()=>{if(!busy)layout()});ro.observe(stage);
+const m=/^#hal-(\d+)$/.exec(location.hash);if(m)cur=Math.max(1,Math.min(N,+m[1]));
+addEventListener('hashchange',()=>{const h=/^#hal-(\d+)$/.exec(location.hash);if(h&&!busy){const p=+h[1];const[l,r]=pair(cur);if(p<l||p>r)jump(p)}});
+layout();
+}
+</script>
+</body>
+</html>
